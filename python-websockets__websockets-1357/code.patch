@@ -1,0 +1,635 @@
+diff --git a/docs/faq/common.rst b/docs/faq/common.rst
+index 0f3cd5910..2c63c4f36 100644
+--- a/docs/faq/common.rst
++++ b/docs/faq/common.rst
+@@ -54,8 +54,8 @@ There are several reasons why long-lived connections may be lost:
+ If you're facing a reproducible issue, :ref:`enable debug logs <debugging>` to
+ see when and how connections are closed.
+ 
+-What does ``ConnectionClosedError: sent 1011 (unexpected error) keepalive ping timeout; no close frame received`` mean?
+------------------------------------------------------------------------------------------------------------------------
++What does ``ConnectionClosedError: sent 1011 (internal error) keepalive ping timeout; no close frame received`` mean?
++---------------------------------------------------------------------------------------------------------------------
+ 
+ If you're seeing this traceback in the logs of a server:
+ 
+@@ -70,7 +70,7 @@ If you're seeing this traceback in the logs of a server:
+ 
+     Traceback (most recent call last):
+       ...
+-    websockets.exceptions.ConnectionClosedError: sent 1011 (unexpected error) keepalive ping timeout; no close frame received
++    websockets.exceptions.ConnectionClosedError: sent 1011 (internal error) keepalive ping timeout; no close frame received
+ 
+ or if a client crashes with this traceback:
+ 
+@@ -84,7 +84,7 @@ or if a client crashes with this traceback:
+ 
+     Traceback (most recent call last):
+       ...
+-    websockets.exceptions.ConnectionClosedError: sent 1011 (unexpected error) keepalive ping timeout; no close frame received
++    websockets.exceptions.ConnectionClosedError: sent 1011 (internal error) keepalive ping timeout; no close frame received
+ 
+ it means that the WebSocket connection suffered from excessive latency and was
+ closed after reaching the timeout of websockets' keepalive mechanism.
+diff --git a/docs/howto/django.rst b/docs/howto/django.rst
+index c955a5ec1..e3da0a878 100644
+--- a/docs/howto/django.rst
++++ b/docs/howto/django.rst
+@@ -158,7 +158,7 @@ closes the connection:
+     $ python -m websockets ws://localhost:8888/
+     Connected to ws://localhost:8888.
+     > not a token
+-    Connection closed: 1011 (unexpected error) authentication failed.
++    Connection closed: 1011 (internal error) authentication failed.
+ 
+ You can also test from a browser by generating a new token and running the
+ following code in the JavaScript console of the browser:
+diff --git a/docs/howto/fly.rst b/docs/howto/fly.rst
+index 7e404de61..ed001a2ae 100644
+--- a/docs/howto/fly.rst
++++ b/docs/howto/fly.rst
+@@ -174,5 +174,4 @@ away).
+     Connection closed: 1001 (going away).
+ 
+ If graceful shutdown wasn't working, the server wouldn't perform a closing
+-handshake and the connection would be closed with code 1006 (connection closed
+-abnormally).
++handshake and the connection would be closed with code 1006 (abnormal closure).
+diff --git a/docs/howto/heroku.rst b/docs/howto/heroku.rst
+index 2b3a44819..a97d2e7ce 100644
+--- a/docs/howto/heroku.rst
++++ b/docs/howto/heroku.rst
+@@ -180,5 +180,4 @@ away).
+     Connection closed: 1001 (going away).
+ 
+ If graceful shutdown wasn't working, the server wouldn't perform a closing
+-handshake and the connection would be closed with code 1006 (connection closed
+-abnormally).
++handshake and the connection would be closed with code 1006 (abnormal closure).
+diff --git a/docs/howto/kubernetes.rst b/docs/howto/kubernetes.rst
+index c217e5946..064a6ac4d 100644
+--- a/docs/howto/kubernetes.rst
++++ b/docs/howto/kubernetes.rst
+@@ -77,7 +77,7 @@ shut down gracefully:
+     < Hey there!
+     Connection closed: 1001 (going away).
+ 
+-If it didn't, you'd get code 1006 (connection closed abnormally).
++If it didn't, you'd get code 1006 (abnormal closure).
+ 
+ Deploy application
+ ------------------
+diff --git a/docs/howto/render.rst b/docs/howto/render.rst
+index b8c417b66..70bf8c376 100644
+--- a/docs/howto/render.rst
++++ b/docs/howto/render.rst
+@@ -167,7 +167,6 @@ deployment completes, the connection is closed with code 1001 (going away).
+     Connection closed: 1001 (going away).
+ 
+ If graceful shutdown wasn't working, the server wouldn't perform a closing
+-handshake and the connection would be closed with code 1006 (connection closed
+-abnormally).
++handshake and the connection would be closed with code 1006 (abnormal closure).
+ 
+ Remember to downgrade to a free plan if you upgraded just for testing this feature.
+diff --git a/docs/project/changelog.rst b/docs/project/changelog.rst
+index 36bcfc58b..94fc5ebd9 100644
+--- a/docs/project/changelog.rst
++++ b/docs/project/changelog.rst
+@@ -38,6 +38,11 @@ Backwards-incompatible changes
+ 
+     websockets 11.0 is the last version supporting Python 3.7.
+ 
++Improvements
++............
++
++* Added :class:`~frames.CloseCode`.
++
+ 11.0.3
+ ------
+ 
+diff --git a/docs/reference/datastructures.rst b/docs/reference/datastructures.rst
+index 8217052d1..7c037da4c 100644
+--- a/docs/reference/datastructures.rst
++++ b/docs/reference/datastructures.rst
+@@ -11,19 +11,32 @@ WebSocket events
+     .. autoclass:: Opcode
+ 
+         .. autoattribute:: CONT
+-
+         .. autoattribute:: TEXT
+-
+         .. autoattribute:: BINARY
+-
+         .. autoattribute:: CLOSE
+-
+         .. autoattribute:: PING
+-
+         .. autoattribute:: PONG
+ 
+     .. autoclass:: Close
+ 
++    .. autoclass:: CloseCode
++
++        .. autoattribute:: OK
++        .. autoattribute:: GOING_AWAY
++        .. autoattribute:: PROTOCOL_ERROR
++        .. autoattribute:: UNSUPPORTED_DATA
++        .. autoattribute:: NO_STATUS_RCVD
++        .. autoattribute:: CONNECTION_CLOSED_ABNORMALLY
++        .. autoattribute:: INVALID_DATA
++        .. autoattribute:: POLICY_VIOLATION
++        .. autoattribute:: MESSAGE_TOO_BIG
++        .. autoattribute:: MANDATORY_EXTENSION
++        .. autoattribute:: INTERNAL_ERROR
++        .. autoattribute:: SERVICE_RESTART
++        .. autoattribute:: TRY_AGAIN_LATER
++        .. autoattribute:: BAD_GATEWAY
++        .. autoattribute:: TLS_FAILURE
++
+ HTTP events
+ -----------
+ 
+diff --git a/docs/topics/authentication.rst b/docs/topics/authentication.rst
+index 60dd38766..31bc8e6da 100644
+--- a/docs/topics/authentication.rst
++++ b/docs/topics/authentication.rst
+@@ -189,7 +189,7 @@ connection:
+         token = await websocket.recv()
+         user = get_user(token)
+         if user is None:
+-            await websocket.close(1011, "authentication failed")
++            await websocket.close(CloseCode.INTERNAL_ERROR, "authentication failed")
+             return
+ 
+         ...
+diff --git a/example/django/authentication.py b/example/django/authentication.py
+index 7f60f8275..f6dad0f55 100644
+--- a/example/django/authentication.py
++++ b/example/django/authentication.py
+@@ -8,13 +8,14 @@
+ django.setup()
+ 
+ from sesame.utils import get_user
++from websockets.frames import CloseCode
+ 
+ 
+ async def handler(websocket):
+     sesame = await websocket.recv()
+     user = await asyncio.to_thread(get_user, sesame)
+     if user is None:
+-        await websocket.close(1011, "authentication failed")
++        await websocket.close(CloseCode.INTERNAL_ERROR, "authentication failed")
+         return
+ 
+     await websocket.send(f"Hello {user}!")
+diff --git a/example/django/notifications.py b/example/django/notifications.py
+index 7275a1ef7..3a9ed10cf 100644
+--- a/example/django/notifications.py
++++ b/example/django/notifications.py
+@@ -11,6 +11,7 @@
+ 
+ from django.contrib.contenttypes.models import ContentType
+ from sesame.utils import get_user
++from websockets.frames import CloseCode
+ 
+ 
+ CONNECTIONS = {}
+@@ -33,7 +34,7 @@ async def handler(websocket):
+     sesame = await websocket.recv()
+     user = await asyncio.to_thread(get_user, sesame)
+     if user is None:
+-        await websocket.close(1011, "authentication failed")
++        await websocket.close(CloseCode.INTERNAL_ERROR, "authentication failed")
+         return
+ 
+     ct_ids = await asyncio.to_thread(get_content_types, user)
+diff --git a/experiments/authentication/app.py b/experiments/authentication/app.py
+index 6b3b2ae3f..039e21174 100644
+--- a/experiments/authentication/app.py
++++ b/experiments/authentication/app.py
+@@ -9,6 +9,7 @@
+ import uuid
+ 
+ import websockets
++from websockets.frames import CloseCode
+ 
+ 
+ # User accounts database
+@@ -95,7 +96,7 @@ async def first_message_handler(websocket):
+     token = await websocket.recv()
+     user = get_user(token)
+     if user is None:
+-        await websocket.close(1011, "authentication failed")
++        await websocket.close(CloseCode.INTERNAL_ERROR, "authentication failed")
+         return
+ 
+     await websocket.send(f"Hello {user}!")
+diff --git a/src/websockets/exceptions.py b/src/websockets/exceptions.py
+index 22a3b583f..9d8476648 100644
+--- a/src/websockets/exceptions.py
++++ b/src/websockets/exceptions.py
+@@ -121,7 +121,7 @@ def __str__(self) -> str:
+     @property
+     def code(self) -> int:
+         if self.rcvd is None:
+-            return 1006
++            return frames.CloseCode.ABNORMAL_CLOSURE
+         return self.rcvd.code
+ 
+     @property
+diff --git a/src/websockets/frames.py b/src/websockets/frames.py
+index 8e0e6d873..6b1befb2e 100644
+--- a/src/websockets/frames.py
++++ b/src/websockets/frames.py
+@@ -52,48 +52,69 @@ class Opcode(enum.IntEnum):
+ CTRL_OPCODES = OP_CLOSE, OP_PING, OP_PONG
+ 
+ 
+-# See https://www.iana.org/assignments/websocket/websocket.xhtml
+-CLOSE_CODES = {
+-    1000: "OK",
+-    1001: "going away",
+-    1002: "protocol error",
+-    1003: "unsupported type",
++class CloseCode(enum.IntEnum):
++    """Close code values for WebSocket close frames."""
++
++    NORMAL_CLOSURE = 1000
++    GOING_AWAY = 1001
++    PROTOCOL_ERROR = 1002
++    UNSUPPORTED_DATA = 1003
+     # 1004 is reserved
+-    1005: "no status code [internal]",
+-    1006: "connection closed abnormally [internal]",
+-    1007: "invalid data",
+-    1008: "policy violation",
+-    1009: "message too big",
+-    1010: "extension required",
+-    1011: "unexpected error",
+-    1012: "service restart",
+-    1013: "try again later",
+-    1014: "bad gateway",
+-    1015: "TLS failure [internal]",
++    NO_STATUS_RCVD = 1005
++    ABNORMAL_CLOSURE = 1006
++    INVALID_DATA = 1007
++    POLICY_VIOLATION = 1008
++    MESSAGE_TOO_BIG = 1009
++    MANDATORY_EXTENSION = 1010
++    INTERNAL_ERROR = 1011
++    SERVICE_RESTART = 1012
++    TRY_AGAIN_LATER = 1013
++    BAD_GATEWAY = 1014
++    TLS_HANDSHAKE = 1015
++
++
++# See https://www.iana.org/assignments/websocket/websocket.xhtml
++CLOSE_CODE_EXPLANATIONS: dict[int, str] = {
++    CloseCode.NORMAL_CLOSURE: "OK",
++    CloseCode.GOING_AWAY: "going away",
++    CloseCode.PROTOCOL_ERROR: "protocol error",
++    CloseCode.UNSUPPORTED_DATA: "unsupported data",
++    CloseCode.NO_STATUS_RCVD: "no status received [internal]",
++    CloseCode.ABNORMAL_CLOSURE: "abnormal closure [internal]",
++    CloseCode.INVALID_DATA: "invalid frame payload data",
++    CloseCode.POLICY_VIOLATION: "policy violation",
++    CloseCode.MESSAGE_TOO_BIG: "message too big",
++    CloseCode.MANDATORY_EXTENSION: "mandatory extension",
++    CloseCode.INTERNAL_ERROR: "internal error",
++    CloseCode.SERVICE_RESTART: "service restart",
++    CloseCode.TRY_AGAIN_LATER: "try again later",
++    CloseCode.BAD_GATEWAY: "bad gateway",
++    CloseCode.TLS_HANDSHAKE: "TLS handshake failure [internal]",
+ }
+ 
+ 
+ # Close code that are allowed in a close frame.
+ # Using a set optimizes `code in EXTERNAL_CLOSE_CODES`.
+ EXTERNAL_CLOSE_CODES = {
+-    1000,
+-    1001,
+-    1002,
+-    1003,
+-    1007,
+-    1008,
+-    1009,
+-    1010,
+-    1011,
+-    1012,
+-    1013,
+-    1014,
++    CloseCode.NORMAL_CLOSURE,
++    CloseCode.GOING_AWAY,
++    CloseCode.PROTOCOL_ERROR,
++    CloseCode.UNSUPPORTED_DATA,
++    CloseCode.INVALID_DATA,
++    CloseCode.POLICY_VIOLATION,
++    CloseCode.MESSAGE_TOO_BIG,
++    CloseCode.MANDATORY_EXTENSION,
++    CloseCode.INTERNAL_ERROR,
++    CloseCode.SERVICE_RESTART,
++    CloseCode.TRY_AGAIN_LATER,
++    CloseCode.BAD_GATEWAY,
+ }
+ 
++
+ OK_CLOSE_CODES = {
+-    1000,
+-    1001,
+-    1005,
++    CloseCode.NORMAL_CLOSURE,
++    CloseCode.GOING_AWAY,
++    CloseCode.NO_STATUS_RCVD,
+ }
+ 
+ 
+@@ -397,7 +418,7 @@ def __str__(self) -> str:
+         elif 4000 <= self.code < 5000:
+             explanation = "private use"
+         else:
+-            explanation = CLOSE_CODES.get(self.code, "unknown")
++            explanation = CLOSE_CODE_EXPLANATIONS.get(self.code, "unknown")
+         result = f"{self.code} ({explanation})"
+ 
+         if self.reason:
+@@ -425,7 +446,7 @@ def parse(cls, data: bytes) -> Close:
+             close.check()
+             return close
+         elif len(data) == 0:
+-            return cls(1005, "")
++            return cls(CloseCode.NO_STATUS_RCVD, "")
+         else:
+             raise exceptions.ProtocolError("close frame too short")
+ 
+diff --git a/src/websockets/legacy/protocol.py b/src/websockets/legacy/protocol.py
+index 0422c10da..19cee0e65 100644
+--- a/src/websockets/legacy/protocol.py
++++ b/src/websockets/legacy/protocol.py
+@@ -47,6 +47,7 @@
+     OP_PONG,
+     OP_TEXT,
+     Close,
++    CloseCode,
+     Opcode,
+     prepare_ctrl,
+     prepare_data,
+@@ -459,7 +460,7 @@ def close_code(self) -> Optional[int]:
+         if self.state is not State.CLOSED:
+             return None
+         elif self.close_rcvd is None:
+-            return 1006
++            return CloseCode.ABNORMAL_CLOSURE
+         else:
+             return self.close_rcvd.code
+ 
+@@ -681,7 +682,7 @@ async def send(
+             except (Exception, asyncio.CancelledError):
+                 # We're half-way through a fragmented message and we can't
+                 # complete it. This makes the connection unusable.
+-                self.fail_connection(1011)
++                self.fail_connection(CloseCode.INTERNAL_ERROR)
+                 raise
+ 
+             finally:
+@@ -726,7 +727,7 @@ async def send(
+             except (Exception, asyncio.CancelledError):
+                 # We're half-way through a fragmented message and we can't
+                 # complete it. This makes the connection unusable.
+-                self.fail_connection(1011)
++                self.fail_connection(CloseCode.INTERNAL_ERROR)
+                 raise
+ 
+             finally:
+@@ -736,7 +737,11 @@ async def send(
+         else:
+             raise TypeError("data must be str, bytes-like, or iterable")
+ 
+-    async def close(self, code: int = 1000, reason: str = "") -> None:
++    async def close(
++        self,
++        code: int = CloseCode.NORMAL_CLOSURE,
++        reason: str = "",
++    ) -> None:
+         """
+         Perform the closing handshake.
+ 
+@@ -986,7 +991,7 @@ async def transfer_data(self) -> None:
+ 
+         except ProtocolError as exc:
+             self.transfer_data_exc = exc
+-            self.fail_connection(1002)
++            self.fail_connection(CloseCode.PROTOCOL_ERROR)
+ 
+         except (ConnectionError, TimeoutError, EOFError, ssl.SSLError) as exc:
+             # Reading data with self.reader.readexactly may raise:
+@@ -997,15 +1002,15 @@ async def transfer_data(self) -> None:
+             #   bytes are available than requested;
+             # - ssl.SSLError if the other side infringes the TLS protocol.
+             self.transfer_data_exc = exc
+-            self.fail_connection(1006)
++            self.fail_connection(CloseCode.ABNORMAL_CLOSURE)
+ 
+         except UnicodeDecodeError as exc:
+             self.transfer_data_exc = exc
+-            self.fail_connection(1007)
++            self.fail_connection(CloseCode.INVALID_DATA)
+ 
+         except PayloadTooBig as exc:
+             self.transfer_data_exc = exc
+-            self.fail_connection(1009)
++            self.fail_connection(CloseCode.MESSAGE_TOO_BIG)
+ 
+         except Exception as exc:
+             # This shouldn't happen often because exceptions expected under
+@@ -1014,7 +1019,7 @@ async def transfer_data(self) -> None:
+             self.logger.error("data transfer failed", exc_info=True)
+ 
+             self.transfer_data_exc = exc
+-            self.fail_connection(1011)
++            self.fail_connection(CloseCode.INTERNAL_ERROR)
+ 
+     async def read_message(self) -> Optional[Data]:
+         """
+@@ -1265,7 +1270,10 @@ async def keepalive_ping(self) -> None:
+                     except asyncio.TimeoutError:
+                         if self.debug:
+                             self.logger.debug("! timed out waiting for keepalive pong")
+-                        self.fail_connection(1011, "keepalive ping timeout")
++                        self.fail_connection(
++                            CloseCode.INTERNAL_ERROR,
++                            "keepalive ping timeout",
++                        )
+                         break
+ 
+         except ConnectionClosed:
+@@ -1377,7 +1385,11 @@ async def wait_for_connection_lost(self) -> bool:
+         # and the moment this coroutine resumes running.
+         return self.connection_lost_waiter.done()
+ 
+-    def fail_connection(self, code: int = 1006, reason: str = "") -> None:
++    def fail_connection(
++        self,
++        code: int = CloseCode.ABNORMAL_CLOSURE,
++        reason: str = "",
++    ) -> None:
+         """
+         7.1.7. Fail the WebSocket Connection
+ 
+@@ -1408,7 +1420,7 @@ def fail_connection(self, code: int = 1006, reason: str = "") -> None:
+         # sent if it's CLOSING), except when failing the connection because of
+         # an error reading from or writing to the network.
+         # Don't send a close frame if the connection is broken.
+-        if code != 1006 and self.state is State.OPEN:
++        if code != CloseCode.ABNORMAL_CLOSURE and self.state is State.OPEN:
+             close = Close(code, reason)
+ 
+             # Write the close frame without draining the write buffer.
+diff --git a/src/websockets/protocol.py b/src/websockets/protocol.py
+index 3fdd3881c..765e6b9bb 100644
+--- a/src/websockets/protocol.py
++++ b/src/websockets/protocol.py
+@@ -23,6 +23,7 @@
+     OP_PONG,
+     OP_TEXT,
+     Close,
++    CloseCode,
+     Frame,
+ )
+ from .http11 import Request, Response
+@@ -181,7 +182,7 @@ def close_code(self) -> Optional[int]:
+         if self.state is not CLOSED:
+             return None
+         elif self.close_rcvd is None:
+-            return 1006
++            return CloseCode.ABNORMAL_CLOSURE
+         else:
+             return self.close_rcvd.code
+ 
+@@ -362,7 +363,7 @@ def send_close(self, code: Optional[int] = None, reason: str = "") -> None:
+         if code is None:
+             if reason != "":
+                 raise ProtocolError("cannot send a reason without a code")
+-            close = Close(1005, "")
++            close = Close(CloseCode.NO_STATUS_RCVD, "")
+             data = b""
+         else:
+             close = Close(code, reason)
+@@ -419,7 +420,7 @@ def fail(self, code: int, reason: str = "") -> None:
+         # sent if it's CLOSING), except when failing the connection because
+         # of an error reading from or writing to the network.
+         if self.state is OPEN:
+-            if code != 1006:
++            if code != CloseCode.ABNORMAL_CLOSURE:
+                 close = Close(code, reason)
+                 data = close.serialize()
+                 self.send_frame(Frame(OP_CLOSE, data))
+@@ -549,25 +550,25 @@ def parse(self) -> Generator[None, None, None]:
+                 self.recv_frame(frame)
+ 
+         except ProtocolError as exc:
+-            self.fail(1002, str(exc))
++            self.fail(CloseCode.PROTOCOL_ERROR, str(exc))
+             self.parser_exc = exc
+ 
+         except EOFError as exc:
+-            self.fail(1006, str(exc))
++            self.fail(CloseCode.ABNORMAL_CLOSURE, str(exc))
+             self.parser_exc = exc
+ 
+         except UnicodeDecodeError as exc:
+-            self.fail(1007, f"{exc.reason} at position {exc.start}")
++            self.fail(CloseCode.INVALID_DATA, f"{exc.reason} at position {exc.start}")
+             self.parser_exc = exc
+ 
+         except PayloadTooBig as exc:
+-            self.fail(1009, str(exc))
++            self.fail(CloseCode.MESSAGE_TOO_BIG, str(exc))
+             self.parser_exc = exc
+ 
+         except Exception as exc:
+             self.logger.error("parser failed", exc_info=True)
+             # Don't include exception details, which may be security-sensitive.
+-            self.fail(1011)
++            self.fail(CloseCode.INTERNAL_ERROR)
+             self.parser_exc = exc
+ 
+         # During an abnormal closure, execution ends here after catching an
+diff --git a/src/websockets/sync/connection.py b/src/websockets/sync/connection.py
+index afebf5ea9..4a8879e37 100644
+--- a/src/websockets/sync/connection.py
++++ b/src/websockets/sync/connection.py
+@@ -11,7 +11,7 @@
+ from typing import Any, Dict, Iterable, Iterator, Mapping, Optional, Type, Union
+ 
+ from ..exceptions import ConnectionClosed, ConnectionClosedOK, ProtocolError
+-from ..frames import DATA_OPCODES, BytesLike, Frame, Opcode, prepare_ctrl
++from ..frames import DATA_OPCODES, BytesLike, CloseCode, Frame, Opcode, prepare_ctrl
+ from ..http11 import Request, Response
+ from ..protocol import CLOSED, OPEN, Event, Protocol, State
+ from ..typing import Data, LoggerLike, Subprotocol
+@@ -141,7 +141,10 @@ def __exit__(
+         exc_value: Optional[BaseException],
+         traceback: Optional[TracebackType],
+     ) -> None:
+-        self.close(1000 if exc_type is None else 1011)
++        if exc_type is None:
++            self.close()
++        else:
++            self.close(CloseCode.INTERNAL_ERROR)
+ 
+     def __iter__(self) -> Iterator[Data]:
+         """
+@@ -372,13 +375,16 @@ def send(self, message: Union[Data, Iterable[Data]]) -> None:
+                 # We're half-way through a fragmented message and we can't
+                 # complete it. This makes the connection unusable.
+                 with self.send_context():
+-                    self.protocol.fail(1011, "error in fragmented message")
++                    self.protocol.fail(
++                        CloseCode.INTERNAL_ERROR,
++                        "error in fragmented message",
++                    )
+                 raise
+ 
+         else:
+             raise TypeError("data must be bytes, str, or iterable")
+ 
+-    def close(self, code: int = 1000, reason: str = "") -> None:
++    def close(self, code: int = CloseCode.NORMAL_CLOSURE, reason: str = "") -> None:
+         """
+         Perform the closing handshake.
+ 
+@@ -399,7 +405,10 @@ def close(self, code: int = 1000, reason: str = "") -> None:
+             # to terminate after calling a method that sends a close frame.
+             with self.send_context():
+                 if self.send_in_progress:
+-                    self.protocol.fail(1011, "close during fragmented message")
++                    self.protocol.fail(
++                        CloseCode.INTERNAL_ERROR,
++                        "close during fragmented message",
++                    )
+                 else:
+                     self.protocol.send_close(code, reason)
+         except ConnectionClosed:
+diff --git a/src/websockets/sync/server.py b/src/websockets/sync/server.py
+index 072fce717..14767968c 100644
+--- a/src/websockets/sync/server.py
++++ b/src/websockets/sync/server.py
+@@ -11,6 +11,8 @@
+ from types import TracebackType
+ from typing import Any, Callable, Optional, Sequence, Type
+ 
++from websockets.frames import CloseCode
++
+ from ..extensions.base import ServerExtensionFactory
+ from ..extensions.permessage_deflate import enable_server_permessage_deflate
+ from ..headers import validate_subprotocols
+@@ -497,7 +499,7 @@ def protocol_select_subprotocol(
+             handler(connection)
+         except Exception:
+             protocol.logger.error("connection handler failed", exc_info=True)
+-            connection.close(1011)
++            connection.close(CloseCode.INTERNAL_ERROR)
+         else:
+             connection.close()
+ 
